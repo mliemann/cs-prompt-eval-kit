@@ -26,7 +26,7 @@ cs_eval_kit = ["web/*.html", "web/*.css", "web/*.js"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-markers = ["ui: review-app tests that start a local web server (skipped on the self-hosted mini)"]
+markers = ["ui: review-app tests that start a local web server (skipped on self-hosted runners)"]
 
 [tool.ruff]
 line-length = 100

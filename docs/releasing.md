@@ -4,12 +4,13 @@ Two repositories, one history:
 
 | Repository | Role |
 |---|---|
-| Private working repo (organisation) | All work: branches, pull requests, reviews, the self-hosted macOS runner. `main` here is the source of truth. |
+| Private working repo (organisation) | All work: branches, pull requests, reviews, the self-hosted CI runners. `main` here is the source of truth. |
 | `github.com/mliemann/cs-prompt-eval-kit` | The public release copy readers see. It only ever receives fast-forwards of the working repo's `main`. Nobody commits to it directly. |
 
-The same `.github/workflows/ci.yml` runs in both. The macOS job uses the organisation's self-hosted
-runner only when the repository owner is that organisation; anywhere else it runs on GitHub-hosted
-`macos-latest`. Linux and Windows always run on GitHub-hosted runners.
+The same `.github/workflows/ci.yml` runs in both. When the repository owner is the organisation,
+every job runs on its self-hosted runners (`ci-linux`, `ci-windows`, `ci-macos`) and fork pull requests
+are skipped; anywhere else, including the release copy, every job runs on GitHub-hosted runners
+(`ubuntu-latest`, `windows-latest`, `macos-latest`).
 
 ## Publishing a release
 
@@ -50,7 +51,7 @@ failed (the reason is printed), `2` usage error.
 
 ## After publishing
 
-- Check that CI on the release copy's `main` is green on all jobs (macOS there runs on `macos-latest`).
+- Check that CI on the release copy's `main` is green on all jobs (all jobs there run on GitHub-hosted runners).
 - The owner reviews the README on the release copy. Changing its visibility is the owner's step.
 
 ## Live demo on GitHub Pages

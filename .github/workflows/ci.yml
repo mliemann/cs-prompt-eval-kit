@@ -9,78 +9,78 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
+# Runner choice, from one file for both repositories:
+# - In the private working repository (owner public-builds-lab) every job runs on the
+#   organisation's self-hosted runners: ci-linux, ci-windows and ci-macos.
+# - Anywhere else, such as the public release copy, every job runs on GitHub-hosted runners.
+# Pull requests from forks never run on self-hosted runners.
 jobs:
-  hosted:
+  test:
+    if: >-
+      github.repository_owner != 'public-builds-lab' ||
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-py3.11, os: ubuntu-latest, python: "3.11" }
-          - { name: linux-py3.12, os: ubuntu-latest, python: "3.12" }
-          - { name: windows-py3.12, os: windows-latest, python: "3.12" }
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+          - { name: linux-py3.11, python: "3.11", hosted: ubuntu-latest,
+              self: '["self-hosted","Linux","ci-linux"]' }
+          - { name: linux-py3.12, python: "3.12", hosted: ubuntu-latest,
+              self: '["self-hosted","Linux","ci-linux"]' }
+          - { name: windows-py3.12, python: "3.12", hosted: windows-latest,
+              self: '["self-hosted","Windows","ci-windows"]' }
+          - { name: macos-py3.12, python: "3.12", hosted: macos-latest,
+              self: '["self-hosted","macOS","ARM64","ci-macos"]' }
+    name: ${{ matrix.name }} (${{ github.repository_owner == 'public-builds-lab' && 'self-hosted' || 'hosted' }})
+    runs-on: ${{ github.repository_owner == 'public-builds-lab' && fromJSON(matrix.self) || matrix.hosted }}
+    # A self-hosted runner may wait until its machine is free.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           # On PRs test the branch head itself, not GitHub's trial merge commit.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-      - name: Install
-        run: python -m pip install -e ".[dev]"
-      - name: Lint
-        run: python -m ruff check .
-      - name: Tests
-        run: python -m pytest
-      - name: Privacy scan (built-in patterns; the personal-terms list never leaves the owner's machine)
-        run: python tools/privacy_scan.py --all
-      - name: Demo run
-        run: python -m cs_eval_kit demo
+          persist-credentials: false
 
-  # macOS: the working repo (public-builds-lab) runs on the org's self-hosted mini; any other
-  # owner, such as the public release copy, runs on GitHub-hosted macos-latest. Same file in both.
-  # Fork PRs never run here.
-  macos:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    name: macos-py3.12 (${{ github.repository_owner == 'public-builds-lab' && 'mini' || 'hosted' }})
-    runs-on: ${{ github.repository_owner == 'public-builds-lab' && fromJSON('["self-hosted","macOS","ARM64","mini-macos"]') || 'macos-latest' }}
-    timeout-minutes: 60
-    env:
-      PYTHON_VERSION: "3.12"
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
-      # Self-hosted mini: no setup-python (it needs sudo there); uv installs Python per user.
-      - if: runner.environment == 'self-hosted'
-        uses: astral-sh/setup-uv@v6
-      - if: runner.environment == 'self-hosted'
-        name: Python and dependencies (uv, no sudo)
-        run: |
-          uv python install "$PYTHON_VERSION" && uv venv --python "$PYTHON_VERSION"
-          uv pip install --python .venv -e ".[dev]"
-      # GitHub-hosted macos-latest: setup-python.
+      # GitHub-hosted runners: setup-python.
       - if: runner.environment == 'github-hosted'
         uses: actions/setup-python@v5
         with:
-          python-version: ${{ env.PYTHON_VERSION }}
+          python-version: ${{ matrix.python }}
       - if: runner.environment == 'github-hosted'
-        name: Dependencies
-        run: python -m venv .venv && .venv/bin/python -m pip install -e ".[dev]"
-      - name: Lint
-        run: .venv/bin/python -m ruff check .
+        name: Create venv
+        run: python -m venv .venv
+
+      # Self-hosted runners: no setup-python (it needs admin rights there). uv installs a
+      # managed Python in the runner user's own home and builds the venv in the workspace.
       - if: runner.environment == 'self-hosted'
-        name: Tests (no UI or browser tests on the mini)
-        run: .venv/bin/python -m pytest -m "not ui"
-      - if: runner.environment == 'github-hosted'
-        name: Tests
-        run: .venv/bin/python -m pytest
-      - name: Privacy scan
-        run: .venv/bin/python tools/privacy_scan.py --all
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - if: runner.environment == 'self-hosted'
+        name: Python ${{ matrix.python }} from uv
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
+        run: uv python install "${{ matrix.python }}" && uv venv --seed --python "${{ matrix.python }}"
+
+      - name: Install
+        run: |
+          if [ -x .venv/bin/python ]; then PY="$PWD/.venv/bin/python"; else PY="$PWD/.venv/Scripts/python.exe"; fi
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          "$PY" -m pip install -e ".[dev]"
+      - name: Lint
+        run: '"$PY" -m ruff check .'
+      # Self-hosted runners skip the `ui` tests, which open local web servers; hosted runs them.
+      - name: Tests
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then "$PY" -m pytest -m "not ui"; else "$PY" -m pytest; fi
+      - name: Privacy scan (built-in patterns; the personal-terms list never leaves the owner's machine)
+        run: '"$PY" tools/privacy_scan.py --all'
       - name: Demo run
-        run: .venv/bin/python -m cs_eval_kit demo
+        run: '"$PY" -m cs_eval_kit demo'

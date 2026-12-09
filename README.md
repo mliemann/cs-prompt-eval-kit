@@ -165,9 +165,9 @@ python tools/privacy_scan.py --all
 - 13 of them start a local web server and carry the `ui` marker; `python -m pytest -m "not ui"`
   runs the other 96.
 - **CI** ([workflow](.github/workflows/ci.yml)) runs lint, tests, the privacy scan and the demo on
-  pull requests and pushes to `main`: Linux (Python 3.11 and 3.12) and Windows (3.12) on hosted
-  runners. macOS (3.12) runs on GitHub-hosted `macos-latest`; in the private working repository
-  it runs on a self-hosted Apple-silicon runner instead (Python via uv, `ui` tests skipped).
+  pull requests and pushes to `main`: Linux (Python 3.11 and 3.12), Windows (3.12) and macOS (3.12).
+  This public copy uses GitHub-hosted runners. The private working repository runs the same file on
+  self-hosted runners (labels `ci-linux`, `ci-windows`, `ci-macos`; Python via uv, `ui` tests skipped).
 
 ## Privacy and synthetic data
 
