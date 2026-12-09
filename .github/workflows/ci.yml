@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash
-
 # Runner choice, from one file for both repositories:
 # - In the private working repository (owner public-builds-lab) every job runs on the
 #   organisation's self-hosted runners: ci-linux, ci-windows and ci-macos.
@@ -33,13 +29,19 @@ jobs:
           - { name: linux-py3.12, python: "3.12", hosted: ubuntu-latest,
               self: '["self-hosted","Linux","ci-linux"]' }
           - { name: windows-py3.12, python: "3.12", hosted: windows-latest,
-              self: '["self-hosted","Windows","ci-windows"]' }
+              self: '["self-hosted","Windows","ci-windows"]',
+              shell: 'C:\Program Files\Git\bin\bash.exe --noprofile --norc -eo pipefail {0}' }
           - { name: macos-py3.12, python: "3.12", hosted: macos-latest,
               self: '["self-hosted","macOS","ARM64","ci-macos"]' }
     name: ${{ matrix.name }} (${{ github.repository_owner == 'public-builds-lab' && 'self-hosted' || 'hosted' }})
     runs-on: ${{ github.repository_owner == 'public-builds-lab' && fromJSON(matrix.self) || matrix.hosted }}
     # A self-hosted runner may wait until its machine is free.
     timeout-minutes: 60
+    defaults:
+      run:
+        # Git Bash on Windows, named explicitly: a plain `bash` there can resolve to the WSL
+        # launcher instead.
+        shell: ${{ matrix.shell || 'bash' }}
     steps:
       - uses: actions/checkout@v4
         with:
