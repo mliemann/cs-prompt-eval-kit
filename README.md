@@ -160,7 +160,9 @@ python tools/privacy_scan.py --all
   runs the other 96.
 - **CI** ([workflow](.github/workflows/ci.yml)) runs lint, tests, the privacy scan and the demo on
   pull requests and pushes to `main`: Linux (Python 3.11 and 3.12) and Windows (3.12) on hosted
-  runners, and macOS (3.12, via uv, `ui` tests skipped) on a self-hosted Apple-silicon runner.
+  runners, and macOS (3.12) on GitHub-hosted `macos-latest`. Setting the repository variable
+  `CI_RUNNERS=self-hosted` moves the macOS job to a self-hosted Apple-silicon runner (Python via
+  uv, `ui` tests skipped) while the repo lives in the organisation that owns that runner.
 
 ## Privacy and synthetic data
 
