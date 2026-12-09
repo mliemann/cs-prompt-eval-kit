@@ -43,38 +43,59 @@ keep a record of who approved what.
 
 ## How to run
 
-Python 3.11 or newer. No runtime dependencies. The same commands work on Windows, macOS and Linux.
+Python 3.11 or newer, no runtime dependencies. After step 1 the commands are identical on Windows,
+macOS and Linux; every `cspek <command>` also works as `python -m cs_eval_kit <command>`.
+
+**1. Install** (from the repo root)
+
+| | Windows (PowerShell) | macOS / Linux |
+|---|---|---|
+| Create a virtual env | `py -m venv .venv` | `python3 -m venv .venv` |
+| Activate it | `.venv\Scripts\Activate.ps1` | `source .venv/bin/activate` |
+| Install the kit | `python -m pip install -e ".[dev]"` | `python -m pip install -e ".[dev]"` |
+
+**2. Generate synthetic tickets** (fixed seed, writes `data/tickets.jsonl`)
 
 ```
-python -m venv .venv
+cspek generate
 ```
 
-Activate it: `.venv\Scripts\activate` on Windows, `source .venv/bin/activate` on macOS and Linux. Then:
+**3. Run the eval** (every prompt version against the offline mock backend; prints automated results)
 
 ```
-pip install -e ".[dev]"
-cspek demo
+cspek run
+cspek gate
+```
+
+`run` writes `results.json`, `report.md`, `report.html` and the review queue to `runs/<run-id>/`.
+`gate` prints which versions are blocked, pending review or passed (exit code 0 only when all pass).
+
+**4. Review** (in the browser, or in the terminal)
+
+```
 cspek serve
 ```
 
-`cspek demo` generates the tickets, runs every prompt version and prints the gate. `cspek serve` opens
-the review app at <http://127.0.0.1:8775/> (local only). Every command also works as
-`python -m cs_eval_kit <command>`.
-
-Other commands:
-
 ```
-cspek review list                     # pending cases
-cspek review start --role "CS lead"   # review in the terminal
+cspek review start --role "CS lead"
 cspek review signoff triage@v2 --reason "Thresholds met, sample clean" --role "CS lead"
-cspek gate                            # exit code 0 only when everything passes
-cspek snapshot                        # read-only review app you can open from disk
-cspek run --backend openai --only reply_draft@v2
 ```
 
-Outputs go to `runs/<run-id>/` (git-ignored).
+`serve` opens the review app at <http://127.0.0.1:8775/> (local only): approve, override or flag each
+queued case with a reason, then sign off a version. Roles, not names, go in the log.
 
-## Demo output
+**5. Share a read-only view**
+
+```
+cspek snapshot
+```
+
+Writes `runs/<run-id>/ui/index.html`, which opens straight from disk with no server.
+
+Shortcut: `cspek demo` does steps 2 and 3 in one go. To try a local model instead of the mock, set
+`CSPEK_OPENAI_BASE_URL` and `CSPEK_MODEL` and add `--backend openai` to `cspek run`.
+
+## Screenshots and demo output
 
 From `cspek demo` with the mock backend. Each v1 prompt fails for a visible reason; its v2 fixes it.
 
@@ -123,7 +144,7 @@ can pass without a person:
 5. **Synthetic data only.** Fixed seed, fictional accounts, no customer text anywhere. The kit can be
    shared, demoed and tested without a data-handling review.
 
-## Tests
+## Tests and CI
 
 ```
 python -m pytest
@@ -131,17 +152,26 @@ python -m ruff check .
 python tools/privacy_scan.py --all
 ```
 
-107 tests cover generator determinism, prompt headers, scorers, every guardrail rule, the mock and
-OpenAI-compatible backends, the runner (including byte-identical reruns and LF-only output), the
-review queue, hash-chain tamper detection, the release gate, the CLI end to end, the review app's
-API (including cross-origin and bad-input refusals), the read-only snapshot, and the privacy scanner itself. CI runs lint,
-tests, the privacy scan and the demo on Linux, Windows and macOS.
+- **109 tests** cover generator determinism, prompt headers, scorers, every guardrail rule, the mock
+  and OpenAI-compatible backends, the runner (byte-identical reruns, LF-only output), the review
+  queue, hash-chain tamper detection, the release gate, the CLI end to end, the review app's API
+  (including cross-origin and bad-input refusals), the read-only snapshot, and the privacy scanner.
+- 13 of them start a local web server and carry the `ui` marker; `python -m pytest -m "not ui"`
+  runs the other 96.
+- **CI** ([workflow](.github/workflows/ci.yml)) runs lint, tests, the privacy scan and the demo on
+  pull requests and pushes to `main`: Linux (Python 3.11 and 3.12) and Windows (3.12) on hosted
+  runners, and macOS (3.12, via uv, `ui` tests skipped) on a self-hosted Apple-silicon runner.
 
-## Privacy
+## Privacy and synthetic data
 
-`tools/privacy_scan.py` (standard library only) blocks emails, private IPs, home-folder paths, phone
-numbers, API keys and private keys, plus an optional personal-terms list kept outside the repo
-(`PRIVACY_TERMS_FILE`). `python tools/install_git_hooks.py` installs it as pre-commit and pre-push hooks.
+- Every ticket comes from `src/cs_eval_kit/generator/` with a fixed seed. Accounts are fictional
+  ("Acme Example Co"), there are no people's names, and no real metrics. Generated data and runs are
+  git-ignored; the generator and its seed are what's committed.
+- `tools/privacy_scan.py` (standard library only) blocks emails, private IPs, home-folder paths, phone
+  numbers, API keys and private keys, plus an optional personal-terms list kept outside the repo
+  (`PRIVACY_TERMS_FILE`). `python tools/install_git_hooks.py` installs it as pre-commit and pre-push
+  hooks.
+- The review app binds to `127.0.0.1` only and refuses cross-origin writes.
 
 ## Layout
 
@@ -158,4 +188,6 @@ docs/                            decision-log format, screenshots
 
 ## License
 
-MIT. More from the author: [https://marlonliemann.com](https://marlonliemann.com).
+MIT, see [LICENSE](LICENSE).
+
+More from the author: [https://marlonliemann.com](https://marlonliemann.com)

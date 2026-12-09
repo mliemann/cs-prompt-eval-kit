@@ -11,6 +11,8 @@ import pytest
 from cs_eval_kit.io import read_json
 from cs_eval_kit.web.server import WEB_DIR, build_state, make_server, write_snapshot
 
+pytestmark = pytest.mark.ui
+
 HEX = re.compile(r"#[0-9A-Fa-f]{3,8}\b")
 
 
