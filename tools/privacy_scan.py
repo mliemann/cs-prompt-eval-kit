@@ -31,6 +31,8 @@ ALLOWED_EMAIL_DOMAINS = (
     "anthropic.com",
 )
 ALLOWED_EMAIL_TLDS = (".example", ".test", ".invalid", ".localhost")
+# GitHub's own committer for merges made in the web UI (exact address, not the domain).
+ALLOWED_EMAILS = ("noreply@github.com",)
 
 PATTERNS: dict[str, re.Pattern[str]] = {
     "email": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
@@ -81,6 +83,8 @@ def load_allow(root: Path) -> list[str]:
 
 
 def _email_allowed(value: str) -> bool:
+    if value.lower() in ALLOWED_EMAILS:
+        return True
     domain = value.rsplit("@", 1)[-1].lower()
     return domain.endswith(ALLOWED_EMAIL_DOMAINS) or domain.endswith(ALLOWED_EMAIL_TLDS)
 

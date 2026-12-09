@@ -40,6 +40,7 @@ def test_each_kind_is_caught_and_masked(kind, value):
     "text",
     [
         "Author: 77688451+someone" + AT + "users.noreply.github.com",
+        "Committer: noreply" + AT + "github.com",
         "contact: support" + AT + "example.com",
         "path: /home/runner/work and C:" + "\\Users\\<you>\\repo",
         "Ticket TCK-1001 error E-512 invoice INV-12345 seats 120",
@@ -105,3 +106,8 @@ def test_require_terms_without_list_is_usage_error(tmp_path):
     missing = str(tmp_path / "nope.txt")
     assert privacy_scan.main(["--all", "--root", str(tmp_path), "--terms", missing,
                               "--require-terms"]) == 2
+
+
+def test_github_domain_itself_is_not_allowed():
+    findings = privacy_scan.scan_text("someone" + AT + "github.com", "f", None, [])
+    assert any(": email: " in f for f in findings)
