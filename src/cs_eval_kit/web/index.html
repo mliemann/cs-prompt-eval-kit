@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CS Prompt Eval Kit</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme") || localStorage.getItem("cspek-theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="CS Prompt Eval Kit">
+      <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+        <rect class="brand-frame" x="1" y="1" width="26" height="26"></rect>
+        <path class="brand-diamond" d="M14 6 L22 14 L14 22 L6 14 Z"></path>
+      </svg>
+      <span>CS Prompt Eval Kit</span>
+    </a>
+    <button type="button" class="theme-toggle no-print" id="theme-toggle">Theme</button>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <h1>Governed AI for Customer Success</h1>
+      <p class="lead">Every prompt version is scored on synthetic tickets, checked against policy guardrails,
+        reviewed by a person, and only then released. Nothing ships on automation alone.</p>
+      <p class="meta" id="run-meta">Loading run&hellip;</p>
+    </section>
+
+    <div class="chevron" aria-hidden="true">
+      <span class="rule"></span>
+      <svg viewBox="0 0 64 16" width="64" height="16"><path d="M2 8 L24 8 M40 8 L62 8 M24 2 L30 8 L24 14 M40 2 L34 8 L40 14"></path>
+        <path class="chevron-gem" d="M32 4 L36 8 L32 12 L28 8 Z"></path></svg>
+      <span class="rule"></span>
+    </div>
+
+    <section aria-labelledby="gate-title">
+      <div class="section-title"><span class="numeral" aria-hidden="true">I</span>
+        <h2 id="gate-title">Release gate</h2></div>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <ul class="tiles" id="gate-tiles"></ul>
+    </section>
+
+    <div class="chevron" aria-hidden="true">
+      <span class="rule"></span>
+      <svg viewBox="0 0 64 16" width="64" height="16"><path d="M2 8 L24 8 M40 8 L62 8 M24 2 L30 8 L24 14 M40 2 L34 8 L40 14"></path>
+        <path class="chevron-gem" d="M32 4 L36 8 L32 12 L28 8 Z"></path></svg>
+      <span class="rule"></span>
+    </div>
+
+    <section aria-labelledby="queue-title">
+      <div class="section-title"><span class="numeral" aria-hidden="true">II</span>
+        <h2 id="queue-title">Human review queue</h2></div>
+      <div class="toolbar no-print">
+        <label>Prompt version <select id="filter-prompt"></select></label>
+        <label>Show <select id="filter-state">
+          <option value="pending">Pending</option><option value="all">All</option><option value="decided">Decided</option>
+        </select></label>
+        <label>Your role <input id="role" placeholder="e.g. CS lead" autocomplete="off"></label>
+      </div>
+      <ul class="cases" id="cases"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="rule"></span>
+    <p>Synthetic data only. Decisions are written to an append-only, hash-chained log.
+      More from the author at <a href="https://marlonliemann.com">https://marlonliemann.com</a>.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
