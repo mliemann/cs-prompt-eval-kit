@@ -61,3 +61,4 @@ textarea { min-height: 3.2rem; width: 100%; }
 
 .site-footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter) 2rem; color: var(--text-secondary); font-size: 0.85rem; }
 .site-footer p { margin: 0.75rem 0 0; }
+.demo-banner { margin: 0 0 1.25rem; }

@@ -10,6 +10,8 @@ A small, offline kit that scores customer-success prompts on synthetic support t
 output against policy guardrails, sends the doubtful cases to a person, writes each human decision to
 a tamper-evident log, and only then lets a prompt version ship.
 
+**Live demo:** <https://mliemann.github.io/cs-prompt-eval-kit/> (read-only, synthetic data)
+
 ![Review app, release gate in light mode](docs/screenshots/review-app-light.png)
 
 ## The problem

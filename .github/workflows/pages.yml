@@ -1,0 +1,70 @@
+name: Pages demo
+
+# Publishes the read-only review app, built from the synthetic seed with the mock backend,
+# to GitHub Pages. Runs only on the public release copy; the private working repo skips it.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'mliemann/cs-prompt-eval-kit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -e .
+      - name: Build the demo (synthetic data, mock backend)
+        run: |
+          cspek demo
+          # One illustrative review so the demo shows every gate state; the role marks it as a demo.
+          for id in $(cspek review list --prompt triage@v2 | awk '/^triage@v2:/ {print $1}'); do
+            cspek review decide "$id" --decision approve --reason "Demo: label matches the ticket" --role "Demo reviewer"
+          done
+          cspek review signoff triage@v2 --reason "Demo sign-off on synthetic data" --role "Demo reviewer"
+          cspek gate || true
+          cspek snapshot --out _site
+          touch _site/.nojekyll
+      - name: Check Pages is turned on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled for this repository yet; the demo was built but not deployed."
+          fi
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
