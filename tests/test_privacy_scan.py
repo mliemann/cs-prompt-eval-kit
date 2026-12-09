@@ -111,3 +111,76 @@ def test_require_terms_without_list_is_usage_error(tmp_path):
 def test_github_domain_itself_is_not_allowed():
     findings = privacy_scan.scan_text("someone" + AT + "github.com", "f", None, [])
     assert any(": email: " in f for f in findings)
+
+
+# --- commit identity rule (history mode) -------------------------------------------------
+# Values are built at run time so this file stays clean under the scanner.
+OWNER = "12345" + "+owner" + AT + "users.noreply.github.com"
+DISPLAY = "Zebra" + "quill Person"
+
+
+@pytest.fixture()
+def id_repo(tmp_path, monkeypatch):
+    empty = tmp_path / "gitconfig"
+    empty.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("PRIVACY_OWNER_EMAIL", raising=False)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    terms = tmp_path / "terms.txt"
+    terms.write_text("zebraquill\n", encoding="utf-8")
+    return repo, terms
+
+
+def _commit_as(repo, name, email, message="change"):
+    path = repo / "f.txt"
+    previous = path.read_text(encoding="utf-8") if path.exists() else ""
+    path.write_text(previous + "x\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "-c", f"user.name={name}", "-c", f"user.email={email}",
+         "commit", "-q", "-m", message)
+
+
+def _history(repo, terms):
+    return privacy_scan.main(["--history", "--root", str(repo), "--terms", str(terms),
+                              "--owner-email", OWNER])
+
+
+@needs_git
+def test_owner_noreply_with_display_name_passes(id_repo):
+    repo, terms = id_repo
+    _commit_as(repo, DISPLAY, OWNER)
+    assert _history(repo, terms) == 0
+
+
+@needs_git
+def test_display_name_with_other_email_fails(id_repo, capsys):
+    repo, terms = id_repo
+    _commit_as(repo, DISPLAY, "dev" + AT + "example.com")
+    assert _history(repo, terms) == 1
+    assert "author name:1: personal term #1" in capsys.readouterr().out
+
+
+@needs_git
+def test_terms_in_commit_message_still_fail(id_repo, capsys):
+    repo, terms = id_repo
+    _commit_as(repo, "tester", OWNER, message="notes from zebraquill")
+    assert _history(repo, terms) == 1
+    assert "message:1: personal term #1" in capsys.readouterr().out
+
+
+@needs_git
+@pytest.mark.parametrize(
+    "lookalike",
+    [
+        "99999" + "+owner" + AT + "users.noreply.github.com",   # right domain, wrong id
+        "12345" + "+owner" + AT + "users-noreply-github.com",   # wrong domain
+        "12345" + "+owner" + AT + "users.noreply.github.com.io",  # suffix trick
+    ],
+)
+def test_lookalike_noreply_gets_no_exemption(id_repo, lookalike):
+    repo, terms = id_repo
+    _commit_as(repo, DISPLAY, lookalike)
+    assert _history(repo, terms) == 1

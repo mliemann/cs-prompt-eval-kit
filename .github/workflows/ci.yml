@@ -41,13 +41,13 @@ jobs:
       - name: Demo run
         run: python -m cs_eval_kit demo
 
-  # macOS: GitHub-hosted macos-latest by default. The org's self-hosted mini is used only when the
-  # repo or org variable CI_RUNNERS is "self-hosted" AND the repo is owned by public-builds-lab
-  # (after a transfer to another owner the org runner can't serve it). Fork PRs never run here.
+  # macOS: the working repo (public-builds-lab) runs on the org's self-hosted mini; any other
+  # owner, such as the public release copy, runs on GitHub-hosted macos-latest. Same file in both.
+  # Fork PRs never run here.
   macos:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    name: macos-py3.12 (${{ vars.CI_RUNNERS == 'self-hosted' && github.repository_owner == 'public-builds-lab' && 'mini' || 'hosted' }})
-    runs-on: ${{ (vars.CI_RUNNERS == 'self-hosted' && github.repository_owner == 'public-builds-lab') && fromJSON('["self-hosted","macOS","ARM64","mini-macos"]') || 'macos-latest' }}
+    name: macos-py3.12 (${{ github.repository_owner == 'public-builds-lab' && 'mini' || 'hosted' }})
+    runs-on: ${{ github.repository_owner == 'public-builds-lab' && fromJSON('["self-hosted","macOS","ARM64","mini-macos"]') || 'macos-latest' }}
     timeout-minutes: 60
     env:
       PYTHON_VERSION: "3.12"

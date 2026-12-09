@@ -139,7 +139,29 @@ def iter_worktree(root: Path):
             yield name.replace("\\", "/"), text
 
 
-def iter_history(root: Path):
+NOREPLY_RE = re.compile(r"^\d+\+[A-Za-z0-9-]+@users\.noreply\.github\.com$")
+
+
+def default_owner_email(root: Path) -> str | None:
+    """$PRIVACY_OWNER_EMAIL, else this clone's git user.email if it is a GitHub no-reply address."""
+    env = os.environ.get("PRIVACY_OWNER_EMAIL")
+    if env:
+        return env
+    try:
+        value = _git("config", "user.email", cwd=root).decode("utf-8").strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    return value if NOREPLY_RE.match(value) else None
+
+
+def iter_history(root: Path, owner_email: str | None = None):
+    """Every blob, every commit message, and every commit identity in all refs.
+
+    Identity rule: an author/committer email must be an allowed address (see _email_allowed).
+    Names are scanned against the terms list too, except the name of an identity whose email
+    is exactly the owner's GitHub no-reply address (GitHub-button merges and reverts carry the
+    owner's display name there). Lookalike addresses get no exemption.
+    """
     objects = _git("rev-list", "--all", "--objects", cwd=root).decode("utf-8").splitlines()
     seen = set()
     for line in objects:
@@ -152,12 +174,17 @@ def iter_history(root: Path):
         text = _decode(_git("cat-file", "blob", sha, cwd=root))
         if text is not None:
             yield f"{path}@{sha[:8]}", text
-    log = _git("log", "--all", "--format=%H%x00%ae%x00%ce%x00%B%x1e", cwd=root).decode("utf-8")
+    owner = (owner_email or "").strip().lower()
+    fmt = "--format=%H%x00%an%x00%ae%x00%cn%x00%ce%x00%B%x1e"
+    log = _git("log", "--all", fmt, cwd=root).decode("utf-8")
     for record in filter(str.strip, log.split("\x1e")):
-        sha, author, committer, message = record.strip("\n").split("\x00", 3)
-        for addr in (author, committer):
+        sha, aname, aemail, cname, cemail, message = record.strip("\n").split("\x00", 5)
+        for role, name, addr in (("author", aname, aemail), ("committer", cname, cemail)):
             if not _email_allowed(addr):
-                yield f"commit {sha[:8]} author/committer", addr
+                yield f"commit {sha[:8]} {role} email", addr
+            if owner and addr.strip().lower() == owner:
+                continue  # the owner's display name on the owner's own no-reply identity
+            yield f"commit {sha[:8]} {role} name", name
         yield f"commit {sha[:8]} message", message
 
 
@@ -170,6 +197,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--terms", default=os.environ.get("PRIVACY_TERMS_FILE"))
     ap.add_argument("--require-terms", action="store_true")
     ap.add_argument("--root", default=".")
+    ap.add_argument("--owner-email", default=None,
+                    help="owner's GitHub no-reply address; its name field is exempt from the terms "
+                         "check (default $PRIVACY_OWNER_EMAIL, else git user.email if no-reply)")
     args = ap.parse_args(argv)
 
     root = Path(args.root).resolve()
@@ -179,10 +209,14 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 2
     allow = load_allow(root)
-    source = iter_staged if args.staged else iter_history if args.history else iter_worktree
+    if args.history:
+        owner = args.owner_email or default_owner_email(root)
+        items = iter_history(root, owner)
+    else:
+        items = (iter_staged if args.staged else iter_worktree)(root)
     findings: list[str] = []
     scanned = 0
-    for where, text in source(root):
+    for where, text in items:
         scanned += 1
         findings += scan_text(text, where, terms, allow)
     label = f"{len(terms)} personal terms" if terms else "no personal-terms list"
