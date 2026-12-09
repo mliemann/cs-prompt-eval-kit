@@ -212,7 +212,12 @@ document.getElementById("theme-toggle").addEventListener("click", () => {
 if (state.readOnly) {
   state.data = window.CSPEK_STATE;
   draw();
-  notice("Read-only snapshot. Run `cspek serve` to record decisions.");
+  // A static, read-only demo (e.g. GitHub Pages): say so up front, before anything else.
+  document.querySelector("main").prepend(el("p", { class: "notice demo-banner", role: "note" },
+    el("strong", {}, "Demo on synthetic data, read-only."),
+    " Every ticket and account is fictional. Decisions are recorded with ",
+    el("code", {}, "cspek serve"), " on a local copy. More from the author at ",
+    el("a", { href: "https://marlonliemann.com" }, "https://marlonliemann.com"), "."));
   document.querySelector(".toolbar label:last-child").hidden = true;
 } else {
   api("/api/state").then((d) => { state.data = d; draw(); }).catch((err) => notice(err.message, true));

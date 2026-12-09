@@ -53,13 +53,19 @@ failed (the reason is printed), `2` usage error.
 - Check that CI on the release copy's `main` is green on all jobs (macOS there runs on `macos-latest`).
 - The owner reviews the README on the release copy. Changing its visibility is the owner's step.
 
-## Planned: a live demo on GitHub Pages (not enabled)
+## Live demo on GitHub Pages
 
-The review app has a read-only mode that needs no server, which suits Pages:
+`.github/workflows/pages.yml` publishes the read-only review app to
+<https://mliemann.github.io/cs-prompt-eval-kit/>. It runs only in the release copy (the working repo
+skips it), on pushes to `main` and on manual dispatch:
 
-1. A Pages workflow on the release copy runs `cspek demo` and then `cspek snapshot --out site`.
-   That makes synthetic data only, and the snapshot embeds the run's state.
-2. It uploads `site/` with `actions/upload-pages-artifact` and deploys with `actions/deploy-pages`.
-3. The owner turns Pages on (Settings > Pages > Source: GitHub Actions) once the copy is public.
+1. It runs `cspek demo` (synthetic seed, mock backend) and records one illustrative review as
+   "Demo reviewer", so the page shows every gate state: passed, pending review and blocked.
+2. It runs `cspek snapshot --out _site`, a static page with relative asset paths and the run's
+   state embedded, so it works under `/cs-prompt-eval-kit/` and can be embedded in another site.
+   Read-only mode shows a "Demo on synthetic data, read-only" banner.
+3. It deploys with `actions/upload-pages-artifact` and `actions/deploy-pages`.
 
-This is a plan only; no Pages workflow or setting exists yet.
+**Pages is turned on only after the release copy is public**: Settings > Pages > Source: GitHub
+Actions. Until then the workflow builds the demo, notes that Pages is off, and skips the deploy, so
+the run stays green. After turning Pages on, sync once more (or run the workflow by hand) to deploy.

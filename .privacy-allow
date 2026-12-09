@@ -1,5 +1,6 @@
 # Exact strings the privacy scan may ignore. Public on purpose; one per line.
 https://marlonliemann.com
 # The public release copy's address and the owner's GitHub no-reply commit identity (both public by design).
-github.com/mliemann/cs-prompt-eval-kit
 77688451+mliemann@users.noreply.github.com
+mliemann/cs-prompt-eval-kit
+mliemann.github.io/cs-prompt-eval-kit
