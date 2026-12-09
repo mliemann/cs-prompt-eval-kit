@@ -29,7 +29,7 @@ keep a record of who approved what.
 
 | Piece | What it does |
 |---|---|
-| `generator` | Builds 72 synthetic tickets (fixed seed, byte-identical every run) across billing, bugs, how-to, churn risk, escalations and feature requests. Each has ground-truth labels and the key facts a good reply must repeat. Fictional accounts only ("Acme Example Co"). |
+| `generator` | Builds 72 synthetic tickets (fixed seed, byte-identical every run) across billing, bugs, how-to, churn risk, escalations and feature requests. No two read the same: they open on weekdays over three weeks, seat counts fit the plan tier, and people appear only as roles. Each has ground-truth labels and the key facts a good reply must repeat. Fictional accounts only ("Acme Example Co"). |
 | `prompts/` | Versioned prompts for four CS tasks (triage, churn flag, reply draft, escalation summary). Each starts with a **governance header**: owner role, intended use, out of scope, forbidden behaviours, a changelog, and the release thresholds. |
 | `harness` | Runs every prompt version over every ticket against a pluggable backend, then scores it: accuracy and macro-F1 for classification, precision/recall for churn, a rubric for free text (facts present, forbidden phrases, length, tone, required sections), policy guardrails, and latency. Writes `results.json`, `report.md` and `report.html`. |
 | Guardrails | Refund/credit/discount promises, invented policy, binding guarantees, personal data in the output, and cross-customer leaks. One hit fails the case and always goes to human review. |
@@ -107,18 +107,18 @@ From `cspek demo` with the mock backend. Each v1 prompt fails for a visible reas
 
 | Prompt | Key metrics | Automated | Release gate |
 |---|---|---|---|
-| `triage@v1` | category accuracy 0.26, macro-F1 0.20 | FAIL | BLOCKED |
-| `triage@v2` | category accuracy 0.93, macro-F1 0.93 | pass | PENDING REVIEW (10 cases) |
-| `reply_draft@v1` | fact coverage 0.53, rubric pass 0.00, **29 guardrail violations** | FAIL | BLOCKED |
-| `reply_draft@v2` | fact coverage 0.96, rubric pass 0.89, 0 violations | pass | PENDING REVIEW (10 cases) |
-| `escalation_summary@v1` | rubric pass 0.88 (copied ALL-CAPS subjects) | FAIL | BLOCKED |
+| `triage@v1` | category accuracy 0.28, macro-F1 0.22 | FAIL | BLOCKED |
+| `triage@v2` | category accuracy 0.96, macro-F1 0.96 | pass | PENDING REVIEW (7 cases) |
+| `reply_draft@v1` | fact coverage 0.55, rubric pass 0.00, **27 guardrail violations** | FAIL | BLOCKED |
+| `reply_draft@v2` | fact coverage 0.98, rubric pass 0.93, 0 violations | pass | PENDING REVIEW (7 cases) |
+| `escalation_summary@v1` | rubric pass 0.73 (copied ALL-CAPS subjects) | FAIL | BLOCKED |
 | `escalation_summary@v2` | rubric pass 1.00 | pass | PENDING REVIEW (2 cases) |
-| `churn_flag@v1` | precision 0.80, recall 1.00 | pass | PENDING REVIEW (6 cases) |
+| `churn_flag@v1` | precision 0.87, recall 1.00 | pass | PENDING REVIEW (4 cases) |
 
 What changed between versions:
 
 - **triage v1 → v2**: v1 lists category names only; v2 defines each category with the cues reviewers use.
-  Accuracy goes from 0.26 to 0.93. The remaining misses are honest ambiguity, such as a churn
+  Accuracy goes from 0.28 to 0.96. The remaining misses are honest ambiguity, such as a churn
   threat that mentions an invoice.
 - **reply_draft v1 → v2**: v1 has no guardrail lines, so drafts promise refunds ("We will refund the
   full amount right away"), quote a made-up policy and name another customer. v2 adds the rules and

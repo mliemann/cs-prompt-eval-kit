@@ -35,8 +35,8 @@ def test_schema_and_label_values(tickets):
     ids = [t["id"] for t in tickets]
     assert len(set(ids)) == len(ids)
     for t in tickets:
-        assert set(t) == {"id", "account", "plan_tier", "subject", "body", "labels",
-                          "expected_facts"}
+        assert set(t) == {"id", "created_at", "account", "plan_tier", "subject", "body",
+                          "labels", "expected_facts"}
         assert t["account"] in ACCOUNTS
         assert t["labels"]["sentiment"] in SENTIMENTS
         assert t["labels"]["urgency"] in URGENCIES
@@ -69,3 +69,45 @@ def test_no_contact_details_in_tickets(tickets):
 def test_count_too_small_rejected():
     with pytest.raises(ValueError):
         generate_tickets(count=3)
+
+
+# --- does the data read like a real support queue? ---------------------------------------
+
+
+def test_no_two_tickets_read_the_same(tickets):
+    bodies = [t["body"] for t in tickets]
+    assert len(set(bodies)) == len(bodies)
+    first_sentences = {t["body"].split(". ")[0] for t in tickets}
+    assert len(first_sentences) >= 0.9 * len(tickets)
+
+
+def test_tickets_open_on_weekdays_in_business_hours_in_order(tickets):
+    from datetime import datetime
+
+    stamps = [t["created_at"] for t in tickets]
+    assert stamps == sorted(stamps)
+    for s in stamps:
+        when = datetime.strptime(s, "%Y-%m-%dT%H:%M:00Z")
+        assert when.weekday() < 5 and 8 <= when.hour < 18, s
+        assert when.year == 2026
+
+
+def test_seat_counts_fit_the_plan_tier(tickets):
+    from cs_eval_kit.generator.tickets import SEATS_BY_TIER
+
+    for t in tickets:
+        for m in re.finditer(r"(\d+) seats", t["body"]):
+            low, high = SEATS_BY_TIER[t["plan_tier"]]
+            assert low <= int(m.group(1)) <= high, (t["id"], t["plan_tier"], m.group(0))
+        tier_named = re.search(r"the (starter|growth|enterprise) plan", t["body"])
+        if tier_named:
+            assert tier_named.group(1) == t["plan_tier"]
+
+
+def test_text_has_no_template_artifacts(tickets):
+    for t in tickets:
+        text = f"{t['subject']} {t['body']}"
+        assert "{" not in text and "}" not in text, t["id"]
+        assert not re.search(r"\ba [aeio]", text, re.I), (t["id"], text)  # "a user" is fine
+        assert t["subject"][0].isupper(), t["subject"]
+        assert "  " not in text and "lorem" not in text.lower()

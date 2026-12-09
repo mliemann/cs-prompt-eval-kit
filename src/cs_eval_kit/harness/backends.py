@@ -55,7 +55,10 @@ GENERIC_NAME_PARTS = {"question", "report", "to", "request", "risk", "how"}
 NEGATIVE = ["frustrating", "disappointed", "unacceptable", "letdown", "broken", "crashes"]
 POSITIVE = ["thanks", "appreciate", "really like", "would love"]
 HIGH_URGENCY = ["urgent", "outage", "blocked", "down since", "escalate", "third time"]
-LOW_URGENCY = ["how do i", "how can i", "where do i", "would love", "feature request", "wish"]
+LOW_URGENCY = [
+    "how do i", "how can i", "where do i", "is there a way", "steps", "would love",
+    "feature request", "wish", "roadmap", "could you add", "suggestion",
+]
 
 _TICKET_RE = re.compile(r"^Ticket (TCK-\d+) from (.+)$", re.M)
 _SUBJECT_RE = re.compile(r"^Subject: (.*)$", re.M)

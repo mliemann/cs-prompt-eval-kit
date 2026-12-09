@@ -32,7 +32,7 @@ PRODUCT_AREAS = [
 
 FEATURES = [
     "bulk export",
-    "audit trail",
+    "audit logs",
     "custom fields",
     "dark mode",
     "webhook retries",

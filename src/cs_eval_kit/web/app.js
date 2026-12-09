@@ -137,6 +137,9 @@ function caseCard(q) {
     el("div", { class: "case-grid" },
       el("div", {},
         el("h4", {}, "Ticket"),
+        el("p", { class: "meta" }, [c.account, c.plan_tier && `${c.plan_tier} plan`,
+          c.created_at && `opened ${c.created_at.slice(0, 16).replace("T", " ")} UTC`]
+          .filter(Boolean).join(" · ")),
         el("p", {}, el("strong", {}, c.subject)),
         el("p", {}, c.body),
         el("p", { class: "meta" }, `Expected: ${c.labels.category} · ${c.labels.urgency} urgency · churn ${c.labels.churn_risk}`),

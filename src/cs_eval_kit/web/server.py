@@ -59,6 +59,9 @@ def build_state(run_dir: Path, log_path: Path) -> dict:
                 "decision": decisions.get(q["case_id"]),
                 "detail": {
                     "subject": t["subject"],
+                    "account": t["account"],
+                    "plan_tier": t["plan_tier"],
+                    "created_at": t.get("created_at", ""),
                     "body": t["body"],
                     "labels": t["labels"],
                     "expected_facts": t["expected_facts"],
