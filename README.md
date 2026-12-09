@@ -1,5 +1,9 @@
 # CS Prompt Eval Kit
 
+[![CI](https://github.com/mliemann/cs-prompt-eval-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/mliemann/cs-prompt-eval-kit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-informational)
+
 **Governed AI for Customer Success: test a support prompt before it talks to a customer.**
 
 A small, offline kit that scores customer-success prompts on synthetic support tickets, checks every
@@ -160,7 +164,8 @@ python tools/privacy_scan.py --all
   runs the other 96.
 - **CI** ([workflow](.github/workflows/ci.yml)) runs lint, tests, the privacy scan and the demo on
   pull requests and pushes to `main`: Linux (Python 3.11 and 3.12) and Windows (3.12) on hosted
-  runners, and macOS (3.12, via uv, `ui` tests skipped) on a self-hosted Apple-silicon runner.
+  runners. macOS (3.12) runs on GitHub-hosted `macos-latest`; in the private working repository
+  it runs on a self-hosted Apple-silicon runner instead (Python via uv, `ui` tests skipped).
 
 ## Privacy and synthetic data
 
@@ -181,13 +186,19 @@ src/cs_eval_kit/generator/       synthetic ticket generator (fixed seed)
 src/cs_eval_kit/harness/         backends, scorers, guardrails, runner, reports
 src/cs_eval_kit/review/          decision log, reviewer actions, release gate
 src/cs_eval_kit/web/             review app (tokens.css holds every design token) and local server
-tools/                           privacy scan, git hook installer
+tools/                           privacy scan, git hook installer, release sync
 tests/                           pytest suite
-docs/                            decision-log format, screenshots
+docs/                            decision-log format, releasing, screenshots
 ```
+
+## Releases
+
+Work happens in a private working repository; this public copy is updated from it with
+`tools/publish_release.py`, fast-forward only, after a full-history privacy scan. See
+[docs/releasing.md](docs/releasing.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Source: <https://github.com/mliemann/cs-prompt-eval-kit>.
 
 More from the author: [https://marlonliemann.com](https://marlonliemann.com)
