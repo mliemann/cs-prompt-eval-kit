@@ -21,6 +21,47 @@ function el(tag, attrs, ...children) {
 
 const COUNT_METRICS = new Set(["guardrail_violations", "cases"]);
 
+// Plain-English names for metrics; the technical name stays in small text and a tooltip.
+const METRIC_NAMES = {
+  category_accuracy: ["Right category", "Share of tickets put in the right bucket"],
+  category_macro_f1: ["Balanced accuracy", "Accuracy that counts every category equally (macro F1)"],
+  urgency_accuracy: ["Right urgency", "Share of tickets given the right urgency level"],
+  guardrail_violations: ["Policy breaks", "Answers that break a policy rule, such as promising a refund"],
+  fact_coverage: ["Key facts included", "Share of key facts, such as the ticket ID, that made it into the reply"],
+  rubric_pass_rate: ["Checklist pass rate", "Share of replies that pass every item on a tone and format checklist"],
+  churn_precision: ["At-risk flags that were right", "When the AI said a customer may leave, how often that was true"],
+  churn_recall: ["At-risk customers caught", "Of the customers really at risk, how many the AI flagged"],
+};
+
+function metricName(metric) {
+  const [plain, tip] = METRIC_NAMES[metric] || [metric.replaceAll("_", " "), ""];
+  return el("span", { title: tip ? `${tip}. Technical name: ${metric}` : null }, plain, " ",
+    el("small", { class: "term" }, `(${metric.replaceAll("_", " ")})`));
+}
+
+const STATUS_HELP = {
+  "PASS": "Every bar met, every queued case checked, nothing flagged, and a person signed off.",
+  "PENDING REVIEW": "Scores are fine, but a person has not finished checking or signed off yet.",
+  "BLOCKED": "A bar was missed, a reviewer flagged a case, or the decision log failed its check.",
+};
+
+// The gate's reasons, reworded for readers; the metric keys become their plain names.
+function plainReason(text) {
+  const missed = "automated thresholds missed: ";
+  if (text.startsWith(missed)) {
+    const names = text.slice(missed.length).split(", ").map((m) => (METRIC_NAMES[m] || [m])[0].toLowerCase());
+    return `score bars missed: ${names.join(", ")}`;
+  }
+  return text.replace("review case(s) still pending", "queued case(s) not yet checked by a person");
+}
+
+const REVIEW_REASONS = {
+  guardrail: ["policy break", "The answer broke a policy rule (guardrail hit)"],
+  failed_check: ["failed a check", "The answer failed an automated check"],
+  low_confidence: ["AI unsure", "The AI reported low confidence in its answer"],
+  spot_check: ["random spot check", "A passing answer picked at random, so people also check what the automation calls good"],
+};
+
 function fmt(v, metric) {
   if (typeof v !== "number") return String(v);
   if (metric && COUNT_METRICS.has(metric)) return String(v);
@@ -65,33 +106,38 @@ async function api(path, body) {
 function drawGate() {
   const d = state.data;
   document.getElementById("run-meta").textContent =
-    `Run ${d.run_id} · backend ${d.backend} · ${d.ticket_count} synthetic tickets · decision log ` +
-    (d.log_ok ? "verified" : "FAILED verification");
+    `${d.ticket_count} made-up tickets · answers from the ${d.backend} backend` +
+    (d.backend === "mock" ? " (a built-in stand-in for an AI model)" : "") +
+    ` · run ${d.run_id} · decision log ` +
+    (d.log_ok ? "verified: no past decision was changed" : "FAILED verification: a past decision was changed");
   const tiles = d.prompts.map((p) => {
     const g = d.gate[p.key];
     const r = g.review;
     const main = p.headline;
     const rows = p.thresholds.map((t) =>
       el("tr", {},
-        el("td", {}, t.metric),
+        el("td", {}, metricName(t.metric)),
         el("td", {}, t.value === null ? "n/a" : fmt(t.value, t.metric)),
-        el("td", {}, `${t.kind === "min" ? "≥" : "≤"} ${t.threshold}`),
+        el("td", { title: t.kind === "min" ? "Score must be at least this" : "Score must be at most this" },
+          `${t.kind === "min" ? "at least" : "at most"} ${t.threshold}`),
         el("td", { class: t.ok ? "ok" : "no" }, t.ok ? "met" : "missed")));
     const canSign = !state.readOnly && p.automated_pass && !r.signed_off && r.pending.length === 0 && r.flagged.length === 0;
     return el("li", { class: "frame tile" },
       el("div", { class: "tile-head" },
         el("h3", {}, el("code", {}, p.key)),
-        el("span", { class: chipClass(g.status) }, g.status)),
+        el("span", { class: chipClass(g.status), title: STATUS_HELP[g.status] || null }, g.status)),
       el("p", { class: "metric" }, main.value === null ? "–" : fmt(main.value, main.metric)),
-      el("p", { class: "label" }, `${main.metric.replaceAll("_", " ")} · owner: ${p.owner_role}`),
+      el("p", { class: "label" }, metricName(main.metric), ` · owner: ${p.owner_role}`),
       el("table", {},
-        el("thead", {}, el("tr", {}, el("th", {}, "Metric"), el("th", {}, "Value"),
-          el("th", {}, "Threshold"), el("th", {}, "Status"))),
+        el("thead", {}, el("tr", {}, el("th", { title: "Metric" }, "Measure"), el("th", { title: "Value" }, "Score"),
+          el("th", { title: "Threshold: the bar this score must clear" }, "Bar to clear"),
+          el("th", { title: "Status" }, "Result"))),
         el("tbody", {}, rows)),
       el("p", { class: "meta" },
-        `Reviewed ${r.decided}/${r.queued}` + (r.flagged.length ? ` · ${r.flagged.length} flagged` : "") +
+        `Checked by a person: ${r.decided} of ${r.queued} queued cases` +
+        (r.flagged.length ? ` · ${r.flagged.length} flagged` : "") +
         ` · signed off: ${r.signed_off ? "yes" : "no"}`),
-      g.reasons.length ? el("ul", { class: "meta" }, g.reasons.map((x) => el("li", {}, x))) : null,
+      g.reasons.length ? el("ul", { class: "meta" }, g.reasons.map((x) => el("li", {}, plainReason(x)))) : null,
       canSign ? el("div", { class: "actions no-print" },
         el("button", { class: "btn primary", type: "button", onclick: () => signoff(p.key) },
           "Sign off release")) : null,
@@ -109,7 +155,7 @@ function drawFilters() {
   }
   select.replaceChildren(...keys.map((k) => {
     const n = state.data.queue.filter((q) => q.prompt === k && !q.decision).length;
-    return el("option", { value: k, selected: k === state.prompt }, `${k} (${n} pending)`);
+    return el("option", { value: k, selected: k === state.prompt }, `${k} (${n} waiting for a person)`);
   }));
 }
 
@@ -131,7 +177,8 @@ function caseCard(q) {
   return el("li", { class: "frame" },
     el("div", { class: "case-head" },
       el("code", {}, q.case_id),
-      el("span", {}, el("span", { class: "chip" }, q.reason.replace("_", " ")), " ",
+      el("span", {}, el("span", { class: "chip", title: (REVIEW_REASONS[q.reason] || [])[1] || null },
+        (REVIEW_REASONS[q.reason] || [q.reason.replace("_", " ")])[0]), " ",
         q.decision ? el("span", { class: q.decision.decision === "flag" ? "chip blocked" : "chip pass" },
           q.decision.decision) : el("span", { class: "chip pending" }, "pending"))),
     el("div", { class: "case-grid" },
@@ -142,21 +189,23 @@ function caseCard(q) {
           .filter(Boolean).join(" · ")),
         el("p", {}, el("strong", {}, c.subject)),
         el("p", {}, c.body),
-        el("p", { class: "meta" }, `Expected: ${c.labels.category} · ${c.labels.urgency} urgency · churn ${c.labels.churn_risk}`),
-        el("p", { class: "meta" }, `Key facts: ${c.expected_facts.join(", ")}`)),
+        el("p", { class: "meta", title: "Ground-truth labels for this made-up ticket" },
+          `Correct answer: ${c.labels.category} · ${c.labels.urgency} urgency · ` +
+          `may leave (churn risk): ${c.labels.churn_risk ? "yes" : "no"}`),
+        el("p", { class: "meta" }, `Key facts a good reply repeats: ${c.expected_facts.join(", ")}`)),
       el("div", {},
-        el("h4", {}, "Model output"),
+        el("h4", { title: "Model output" }, "What the AI wrote"),
         el("pre", { class: "output" }, c.output),
-        el("h4", {}, "Failed checks"),
+        el("h4", { title: "Failed checks" }, "Checks it failed"),
         el("p", {}, c.failed_checks.length ? c.failed_checks.join(", ") : "None"),
-        el("h4", {}, "Guardrail hits"),
+        el("h4", { title: "Guardrail hits" }, "Policy breaks found"),
         hits)),
     q.decision
       ? el("p", { class: "meta" }, `${q.decision.decision} by ${q.decision.reviewer_role}: ${q.decision.reason}` +
           (q.decision.correction ? ` · correction: ${q.decision.correction}` : ""))
       : null,
     state.data.gate[q.prompt].status === "BLOCKED" && !q.decision
-      ? el("p", { class: "meta" }, "This version is blocked by its automated thresholds; reviewing it is optional.")
+      ? el("p", { class: "meta" }, "This version is blocked and cannot ship as it is. Reviewing it is optional.")
       : null,
     state.readOnly ? null : form);
 }

@@ -28,9 +28,30 @@
   <main id="top">
     <section class="hero">
       <h1>Governed AI for Customer Success</h1>
-      <p class="lead">Every prompt version is scored on synthetic tickets, checked against policy guardrails,
-        reviewed by a person, and only then released. Nothing ships on automation alone.</p>
+      <p class="lead">Is this AI safe to put in front of customers? Each version of an AI instruction
+        (a <span title="The instruction text given to the AI model">prompt</span>) is scored on made-up support
+        tickets, checked against company policy and reviewed by a person. It ships only when the numbers and a
+        person both say yes.</p>
       <p class="meta" id="run-meta">Loading run&hellip;</p>
+      <div class="explain">
+        <div>
+          <h2>What you're looking at</h2>
+          <p>A release check for AI used in customer support: sorting tickets, drafting replies, summarising
+            escalations and flagging customers who may leave. Each card below is one version of one AI task,
+            with its scores and whether it may go live.</p>
+        </div>
+        <div>
+          <h2>Why it matters</h2>
+          <p>An AI reply that promises a refund nobody approved, or names another customer, reaches a real
+            person. Trying a few examples by hand does not catch that.</p>
+        </div>
+        <div>
+          <h2>What it solves</h2>
+          <p>Every version is tested on the same tickets, policy rules run on every answer, a person checks the
+            doubtful cases, and each decision is saved where it cannot be quietly changed.</p>
+        </div>
+      </div>
+      <p class="meta">Made-up (synthetic) tickets and accounts. Shows the method, not real company or customer figures.</p>
     </section>
 
     <div class="chevron" aria-hidden="true">
@@ -43,6 +64,39 @@
     <section aria-labelledby="gate-title">
       <div class="section-title"><span class="numeral" aria-hidden="true">I</span>
         <h2 id="gate-title">Release gate</h2></div>
+      <p class="section-intro">Can this version go live? Each card shows one AI task and version, its scores, the
+        bar each score must clear, and whether a person has signed it off.</p>
+      <details class="glossary" open>
+        <summary>What the numbers mean</summary>
+        <dl>
+          <dt>Right category <small>(category accuracy)</small></dt>
+          <dd>Share of tickets put in the right bucket, such as billing or bug. 0.96 means about 96 in 100.</dd>
+          <dt>Balanced accuracy <small>(macro F1)</small></dt>
+          <dd>Accuracy that counts every category equally, so the AI cannot look good by only getting the common
+            buckets right.</dd>
+          <dt>Right urgency <small>(urgency accuracy)</small></dt>
+          <dd>Share of tickets given the right urgency level.</dd>
+          <dt>Policy breaks <small>(guardrail violations)</small></dt>
+          <dd>Answers that break a policy rule, such as promising a refund, inventing a policy or naming another
+            customer. The limit is 0.</dd>
+          <dt>Key facts included <small>(fact coverage)</small></dt>
+          <dd>Share of key facts, such as the ticket ID or error code, that made it into the reply.</dd>
+          <dt>Checklist pass rate <small>(rubric pass rate)</small></dt>
+          <dd>Share of replies that pass every item on a tone and format checklist.</dd>
+          <dt>At-risk flags that were right <small>(churn precision)</small></dt>
+          <dd>When the AI said a customer may leave, how often that was true.</dd>
+          <dt>At-risk customers caught <small>(churn recall)</small></dt>
+          <dd>Of the customers who really were at risk, how many the AI flagged.</dd>
+          <dt>Release status</dt>
+          <dd><strong>Pass</strong>: every bar met, every queued case checked, nothing flagged, and a person signed
+            off. <strong>Pending review</strong>: the scores are fine but a person has not finished checking or
+            signed off. <strong>Blocked</strong>: a bar was missed, a reviewer flagged a case, or the decision log
+            failed its check.</dd>
+          <dt>Decision log verified</dt>
+          <dd>Each decision is chained to the one before it, so changing or deleting an old one breaks the
+            chain and shows up.</dd>
+        </dl>
+      </details>
       <div id="notice" role="status" aria-live="polite"></div>
       <ul class="tiles" id="gate-tiles"></ul>
     </section>
@@ -57,8 +111,11 @@
     <section aria-labelledby="queue-title">
       <div class="section-title"><span class="numeral" aria-hidden="true">II</span>
         <h2 id="queue-title">Human review queue</h2></div>
+      <p class="section-intro">The answers a person should look at: every policy break, failed checks, answers the
+        AI was unsure about, and a random sample of good ones. The reviewer approves, corrects or flags each one
+        and gives a reason.</p>
       <div class="toolbar no-print">
-        <label>Prompt version <select id="filter-prompt"></select></label>
+        <label title="Which AI task and version to review">AI task and version <select id="filter-prompt"></select></label>
         <label>Show <select id="filter-state">
           <option value="pending">Pending</option><option value="all">All</option><option value="decided">Decided</option>
         </select></label>
@@ -70,7 +127,8 @@
 
   <footer class="site-footer">
     <span class="rule"></span>
-    <p>Synthetic data only. Decisions are written to an append-only, hash-chained log.
+    <p>Synthetic data only: every ticket and account is made up. Decisions are written to a log that can only be
+      added to, and each entry is chained to the one before (append-only, hash-chained).
       More from the author at <a href="https://marlonliemann.com">https://marlonliemann.com</a>.</p>
   </footer>
   <script src="app.js"></script>

@@ -4,11 +4,26 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-informational)
 
-**Governed AI for Customer Success: test a support prompt before it talks to a customer.**
+**Is this AI safe to put in front of customers? This kit answers that before anything ships.**
 
-A small, offline kit that scores customer-success prompts on synthetic support tickets, checks every
-output against policy guardrails, sends the doubtful cases to a person, writes each human decision to
-a tamper-evident log, and only then lets a prompt version ship.
+**What you're looking at.** A release check for AI used in customer support: sorting tickets, drafting
+replies, summarising escalations and flagging customers who may leave. Each version of the AI's
+instructions (the prompt) is scored on the same support tickets, checked against policy and reviewed by
+a person.
+
+**Why it matters.** An AI reply that promises a refund nobody approved, or names another customer,
+reaches a real person. Trying a few examples by hand does not catch that.
+
+**What it solves.** A version ships only when the numbers and a person both say yes. Policy rules run
+on every answer, a person checks the doubtful cases, and every decision is saved in a log that shows
+if anyone changes it later.
+
+**Key result.** The first ticket-sorting prompt put 20 of 72 tickets in the right category and was
+blocked. The second, which explains each category, got 69 of 72 right. The first reply prompt broke a
+policy rule 27 times, for example by promising refunds; the second broke none.
+
+All tickets and accounts are made up (synthetic data). Shows the method, not real company or customer
+figures.
 
 **Live demo:** <https://mliemann.github.io/cs-prompt-eval-kit/> (read-only, synthetic data)
 
@@ -27,6 +42,8 @@ keep a record of who approved what.
 
 ## What it does
 
+In short: made-up tickets go in, each AI version is scored and policy-checked, people review what looks wrong, and a gate decides what may ship.
+
 | Piece | What it does |
 |---|---|
 | `generator` | Builds 72 synthetic tickets (fixed seed, byte-identical every run) across billing, bugs, how-to, churn risk, escalations and feature requests. No two read the same: they open on weekdays over three weeks, seat counts fit the plan tier, and people appear only as roles. Each has ground-truth labels and the key facts a good reply must repeat. Fictional accounts only ("Acme Example Co"). |
@@ -40,6 +57,8 @@ keep a record of who approved what.
 
 ### Backends
 
+The backend is whatever produces the AI's answers. By default it is a built-in stand-in, so no real AI model is needed.
+
 - **mock** (default): a deterministic, offline stand-in for a model. It follows only what the prompt text
   says (the category definitions, the guardrail lines), so better prompts score better without a GPU,
   and every test is reproducible. It is a teaching device, not a model.
@@ -48,6 +67,8 @@ keep a record of who approved what.
   `--backend openai`. Standard library only, temperature 0.
 
 ## How to run
+
+These steps run everything on your own computer with the built-in stand-in model, no internet or account needed.
 
 Python 3.11 or newer, no runtime dependencies. After step 1 the commands are identical on Windows,
 macOS and Linux; every `cspek <command>` also works as `python -m cs_eval_kit <command>`.
@@ -152,18 +173,20 @@ can pass without a person:
 
 ## Tests and CI
 
+Automated checks that run on every change to make sure the kit still behaves as described.
+
 ```
 python -m pytest
 python -m ruff check .
 python tools/privacy_scan.py --all
 ```
 
-- **109 tests** cover generator determinism, prompt headers, scorers, every guardrail rule, the mock
+- **134 tests** cover generator determinism, prompt headers, scorers, every guardrail rule, the mock
   and OpenAI-compatible backends, the runner (byte-identical reruns, LF-only output), the review
   queue, hash-chain tamper detection, the release gate, the CLI end to end, the review app's API
   (including cross-origin and bad-input refusals), the read-only snapshot, and the privacy scanner.
 - 13 of them start a local web server and carry the `ui` marker; `python -m pytest -m "not ui"`
-  runs the other 96.
+  runs the other 121.
 - **CI** ([workflow](.github/workflows/ci.yml)) runs lint, tests, the privacy scan and the demo on
   pull requests and pushes to `main`: Linux (Python 3.11 and 3.12), Windows (3.12) and macOS (3.12).
   This public copy uses GitHub-hosted runners. The private working repository runs the same file on
@@ -181,6 +204,8 @@ python tools/privacy_scan.py --all
 - The review app binds to `127.0.0.1` only and refuses cross-origin writes.
 
 ## Layout
+
+Where each part lives in the code.
 
 ```
 prompts/<id>/<version>.md        versioned prompts with governance headers

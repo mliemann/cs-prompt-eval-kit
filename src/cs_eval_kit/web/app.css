@@ -62,3 +62,20 @@ textarea { min-height: 3.2rem; width: 100%; }
 .site-footer { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter) 2rem; color: var(--text-secondary); font-size: 0.85rem; }
 .site-footer p { margin: 0.75rem 0 0; }
 .demo-banner { margin: 0 0 1.25rem; }
+
+/* Plain-language intro, section intros and the glossary. */
+.explain { display: grid; gap: 1rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  margin: 1.25rem 0 0.5rem; }
+.explain h2 { margin: 0 0 0.35rem; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.explain p { margin: 0; }
+.section-intro { color: var(--text-secondary); max-width: 48rem; margin: 0 0 1rem; }
+.glossary { margin: 0 0 1.25rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--ornament); background: var(--glass); }
+.glossary summary { cursor: pointer; font-family: var(--font-display); letter-spacing: 0.1em; text-transform: uppercase;
+  font-size: 0.8rem; color: var(--text-secondary); }
+.glossary dl { display: grid; grid-template-columns: minmax(10rem, 16rem) 1fr; gap: 0.35rem 1rem; margin: 0.75rem 0 0.25rem;
+  font-size: 0.9rem; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; color: var(--text-secondary); }
+@media (max-width: 40rem) { .glossary dl { grid-template-columns: 1fr; } .glossary dd { margin-bottom: 0.4rem; } }
+small.term { color: var(--text-secondary); font-size: 0.75rem; font-weight: 400; }
+.glossary small { color: var(--text-secondary); font-weight: 400; font-size: 0.78rem; }

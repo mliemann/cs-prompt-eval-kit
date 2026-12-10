@@ -51,3 +51,11 @@ def test_read_only_mode_shows_the_demo_banner():
     js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
     assert "Demo on synthetic data, read-only." in js
     assert "https://marlonliemann.com" in js
+
+
+def test_demo_page_explains_itself_in_plain_language(tmp_path):
+    html = (_build(tmp_path) / "index.html").read_text(encoding="utf-8")
+    for heading in ("What you're looking at", "Why it matters", "What it solves"):
+        assert f"<h2>{heading}</h2>" in html, heading
+    assert "What the numbers mean" in html
+    assert "Shows the method, not real company or customer figures." in html
